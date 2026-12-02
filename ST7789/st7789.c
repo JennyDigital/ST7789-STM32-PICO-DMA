@@ -1005,13 +1005,18 @@ void ST7789_DrawFastFilledCircle(int16_t x0, int16_t y0, int16_t r, uint16_t col
 static void ST7789_PrepareCharBuffer(char c, FontDef font, uint16_t color, uint16_t bgcolor, uint16_t char_buf[font.height][font.width]) 
 {
     uint32_t b;
+    /* SendBuffer() transmits the little-endian buffer bytes in memory order.
+     * Pre-swap the RGB565 values so the high byte goes out first, matching
+     * ST7789_WriteChar() and memset_16(). */
+    uint16_t fg = (uint16_t)((color >> 8) | (color << 8));
+    uint16_t bg = (uint16_t)((bgcolor >> 8) | (bgcolor << 8));
     for (uint16_t i = 0; i < font.height; i++) {
         b = font.data[(c - 32) * font.height + i];
         for (uint16_t j = 0; j < font.width; j++) {
             if ((b << j) & 0x8000) {
-                char_buf[i][j] = color; // Foreground color
+                char_buf[i][j] = fg; // Foreground color
             } else {
-                char_buf[i][j] = bgcolor; // Background color
+                char_buf[i][j] = bg; // Background color
             }
         }
     }
